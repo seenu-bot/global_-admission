@@ -289,9 +289,28 @@ function MbbsExplorerPageContent() {
     const tab = searchParams.get("scope") as "india" | "abroad" | null;
     const city = searchParams.get("city");
     const country = searchParams.get("country");
-    if (tab) setSelectedTab(tab);
-    if (city) setSelectedCity(city);
-    if (country) setSelectedCountry(country);
+    // Sync state from URL. If scope is missing, infer tab from presence of city/country.
+    if (tab) {
+      setSelectedTab(tab);
+    } else if (country) {
+      setSelectedTab("abroad");
+    } else if (city) {
+      setSelectedTab("india");
+    }
+
+    if (city) {
+      setSelectedCity(city);
+      if (!tab) setSelectedCountry("");
+    } else {
+      setSelectedCity("");
+    }
+
+    if (country) {
+      setSelectedCountry(country);
+      if (!tab) setSelectedCity("");
+    } else {
+      setSelectedCountry("");
+    }
   }, [searchParams]);
 
   // Fetch course details when no query parameters
@@ -1048,12 +1067,6 @@ function MbbsExplorerPageContent() {
                     >
                       Explore Colleges
                     </Link>
-                    <Link
-                      href="/courses"
-                      className="border border-red-700 text-red-700 px-5 py-2 rounded-lg hover:bg-red-700 hover:text-white transition"
-                    >
-                      Back to Courses
-                    </Link>
                   </div>
                 </div>
 
@@ -1107,9 +1120,6 @@ function MbbsExplorerPageContent() {
           ) : (
             <div className="min-h-screen flex flex-col justify-center items-center text-center">
               <h1 className="text-2xl font-semibold text-gray-800">Course Not Found</h1>
-              <a href="/courses" className="text-red-700 hover:underline mt-3">
-                Go back to courses
-              </a>
             </div>
           )}
         </div>

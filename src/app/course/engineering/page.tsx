@@ -1222,12 +1222,6 @@ function EngineeringCoursePageContent() {
               >
                 Explore Colleges
               </Link>
-              <Link
-                href="/courses"
-                className="border border-red-700 text-red-700 px-5 py-2 rounded-lg hover:bg-red-700 hover:text-white transition"
-              >
-                Back to Courses
-              </Link>
             </div>
           </div>
 

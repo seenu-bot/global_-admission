@@ -67,6 +67,17 @@ function normalizeCountryAlias(value?: string): string {
   return v;
 }
 
+function normalizeStateAlias(value?: string): string {
+  const v = normalize(value);
+  if (!v) return "";
+
+  if (v === "delhi" || v === "new delhi" || v.includes("delhi ncr") || v.includes("nct of delhi") || v.includes("national capital territory")) {
+    return "delhi";
+  }
+
+  return v;
+}
+
 function createVariants(value: string): string[] {
   const normalized = normalize(value);
   if (!normalized) return [];
@@ -112,7 +123,6 @@ function matchesCourseExactOrGrouped(selectedCourse: string, college: College): 
 
   const courseStrings = gatherStrings([
     college.coursesOffered,
-    college.raw,
     college.raw?.coursesOffered,
     college.raw?.courses,
     college.raw?.programs,
@@ -128,14 +138,20 @@ function matchesCourseExactOrGrouped(selectedCourse: string, college: College): 
 
   if (selectedCourseNorm === btechNorm) {
     if (!haystack) return false;
-    const hasBe = /\bbe\b/i.test(haystack) || /\bb e\b/i.test(haystack) || haystack.includes("bachelor of engineering");
+    const hasBe =
+      /\bb\.?\s*e\.?\b/i.test(courseStrings) ||
+      /\bb e\b/i.test(haystack) ||
+      haystack.includes("bachelor of engineering");
     const hasBtech = haystack.includes("b tech") || haystack.includes("btech") || haystack.includes("bachelor of technology");
     return hasBtech || hasBe;
   }
 
   if (selectedCourseNorm === mtechNorm) {
     if (!haystack) return false;
-    const hasMe = /\bme\b/i.test(haystack) || /\bm e\b/i.test(haystack) || haystack.includes("master of engineering");
+    const hasMe =
+      /\bm\.?\s*e\.?\b/i.test(courseStrings) ||
+      /\bm e\b/i.test(haystack) ||
+      haystack.includes("master of engineering");
     const hasMtech = haystack.includes("m tech") || haystack.includes("mtech") || haystack.includes("master of technology");
     return hasMtech || hasMe;
   }
@@ -159,11 +175,11 @@ function matchesCourseExactOrGrouped(selectedCourse: string, college: College): 
   if (selectedCourseNorm === bbaNorm) {
     if (!haystack) return false;
     const hasBba =
-      haystack.includes("bba") ||
+      /\bbba\b/.test(haystack) ||
       /\bb\s*b\s*a\b/.test(haystack) ||
-      haystack.includes("bbm") ||
+      /\bbbbm\b/.test(haystack) ||
       /\bb\s*b\s*m\b/.test(haystack) ||
-      haystack.includes("bbs") ||
+      /\bbbs\b/.test(haystack) ||
       /\bb\s*b\s*s\b/.test(haystack) ||
       haystack.includes("bachelor of business administration");
     const excludePg =
@@ -812,13 +828,35 @@ function CollegesPageContent() {
         const collegeStateVariants = createVariants(resolvedState);
         const selectedStateNorm = normalize(selectedState);
         const collegeStateNorm = normalize(resolvedState);
+        const selectedStateAlias = normalizeStateAlias(selectedStateNorm);
+        const collegeStateAlias = normalizeStateAlias(collegeStateNorm);
         const matchesState =
           stateVariants.some((v) => collegeStateVariants.includes(v)) ||
           collegeStateVariants.some((v) => stateVariants.includes(v)) ||
           (selectedStateNorm &&
             collegeStateNorm &&
             (collegeStateNorm.includes(selectedStateNorm) || selectedStateNorm.includes(collegeStateNorm)));
-        if (!matchesState) return false;
+        const matchesStateAlias =
+          !!selectedStateAlias && !!collegeStateAlias && selectedStateAlias === collegeStateAlias;
+
+        // Some data stores Delhi under city instead of state. If user filtered by Delhi, allow
+        // matching against city variants as a fallback.
+        let matchesDelhiCityAlias = false;
+        if (!matchesState && !matchesStateAlias && selectedStateAlias === "delhi") {
+          const resolvedCity =
+            college.city ||
+            pickFirstNonEmpty(
+              college.raw?.city ||
+                college.raw?.cityName ||
+                college.raw?.district ||
+                college.raw?.location?.city ||
+                college.raw?.location?.district
+            );
+          const collegeCityAlias = normalizeStateAlias(normalize(resolvedCity));
+          matchesDelhiCityAlias = collegeCityAlias === "delhi";
+        }
+
+        if (!matchesState && !matchesStateAlias && !matchesDelhiCityAlias) return false;
       }
 
       if (selectedCountry) {
@@ -1018,9 +1056,64 @@ function CollegesPageContent() {
                 <>
                   <div className="px-4 md:px-6 py-6 grid md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-6">
                 {paginatedColleges.map((college) => {
-                  const primaryCourse = college.coursesOffered && college.coursesOffered.length > 0 
-                    ? college.coursesOffered[0] 
-                    : "—";
+                  const offeredCourses = Array.isArray(college.coursesOffered) ? college.coursesOffered.filter(Boolean) : [];
+                  const selectedCourseNorm = normalize(selectedCourse);
+                  const btechNorm = normalize("B.Tech / B.E.");
+                  const mtechNorm = normalize("M.Tech / M.E.");
+                  const mbaNorm = normalize("MBA / PGDM");
+                  const bbaNorm = normalize("BBA / BBM / BBS");
+                  const mbbsNorm = normalize("MBBS");
+
+                  const labelMatchesSelected = (label: string): boolean => {
+                    const n = normalize(label);
+                    if (!selectedCourseNorm) return false;
+                    if (!n) return false;
+
+                    if (selectedCourseNorm === btechNorm) {
+                      return (
+                        n.includes("b tech") ||
+                        n.includes("btech") ||
+                        /\bb\.?\s*e\.?\b/i.test(label) ||
+                        /\bb e\b/i.test(n) ||
+                        n.includes("bachelor of technology") ||
+                        n.includes("bachelor of engineering")
+                      );
+                    }
+
+                    if (selectedCourseNorm === mtechNorm) {
+                      return (
+                        n.includes("m tech") ||
+                        n.includes("mtech") ||
+                        /\bm\.?\s*e\.?\b/i.test(label) ||
+                        /\bm e\b/i.test(n) ||
+                        n.includes("master of technology") ||
+                        n.includes("master of engineering")
+                      );
+                    }
+
+                    if (selectedCourseNorm === mbaNorm) {
+                      return n.includes("mba") || /\bm\s*b\s*a\b/.test(n) || n.includes("pgdm") || /\bp\s*g\s*d\s*m\b/.test(n);
+                    }
+
+                    if (selectedCourseNorm === bbaNorm) {
+                      return /\bbba\b/.test(n) || /\bb\s*b\s*a\b/.test(n) || /\bbbbm\b/.test(n) || /\bb\s*b\s*m\b/.test(n) || /\bbbs\b/.test(n) || /\bb\s*b\s*s\b/.test(n);
+                    }
+
+                    if (selectedCourseNorm === mbbsNorm) {
+                      return n.includes("mbbs") || /\bm\s*b\s*b\s*s\b/.test(n) || n.includes("bachelor of medicine");
+                    }
+
+                    return n === selectedCourseNorm;
+                  };
+
+                  const orderedCourses = selectedCourseNorm
+                    ? [...offeredCourses].sort((a, b) => Number(labelMatchesSelected(b)) - Number(labelMatchesSelected(a)))
+                    : offeredCourses;
+
+                  const courseOfferedText =
+                    orderedCourses.length > 0
+                      ? `${orderedCourses.slice(0, 4).join(", ")}${orderedCourses.length > 4 ? ` +${orderedCourses.length - 4} more` : ""}`
+                      : "—";
                   const location = [college.city, college.state].filter(Boolean).join(", ") || "—";
                   const feeDisplay = college.fee 
                     ? typeof college.fee === "number" 
@@ -1068,7 +1161,7 @@ function CollegesPageContent() {
                       {/* Course Offered */}
                       <div className="mb-3">
                         <p className="text-xs text-gray-500 mb-1">Course Offered</p>
-                        <p className="text-sm font-medium text-gray-900 line-clamp-2">{primaryCourse}</p>
+                        <p className="text-sm font-medium text-gray-900 line-clamp-2">{courseOfferedText}</p>
                       </div>
 
                       {/* Fees */}

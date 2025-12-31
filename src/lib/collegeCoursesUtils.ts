@@ -84,26 +84,37 @@ export async function fetchAndFilterCoursesByCollege(collegeName?: string, colle
     const coursesRef = collection(db, "courses");
     const querySnapshot = await getDocs(coursesRef);
     const courses: CourseData[] = [];
+
+    const normalizeName = (value?: string) =>
+      String(value || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+    const collegeNameNorm = normalizeName(collegeName);
     
     querySnapshot.forEach((doc) => {
       const data = doc.data() as DocumentData;
       
       // Filter by college name or ID
-      const matchesCollege = collegeName && (
-        data.collegeName === collegeName ||
-        data.name === collegeName ||
-        data.instituteName === collegeName ||
-        data.universityName === collegeName ||
-        (data.collegeName && data.collegeName.toLowerCase().includes(collegeName.toLowerCase())) ||
-        (collegeName && collegeName.toLowerCase().includes(data.collegeName?.toLowerCase() || ""))
-      );
-      
-      const matchesId = collegeId && (
-        data.collegeId === collegeId ||
-        data.id === collegeId
-      );
-      
-      if (matchesCollege || matchesId) {
+      const matchesId = !!(collegeId && (data.collegeId === collegeId || doc.id === collegeId));
+
+      let matchesCollege = false;
+      if (!matchesId && collegeNameNorm) {
+        const candidateNames = [
+          data.collegeName,
+          data.name,
+          data.instituteName,
+          data.universityName,
+        ]
+          .filter(Boolean)
+          .map((v: any) => normalizeName(String(v)));
+
+        matchesCollege = candidateNames.some((candidate) => candidate && candidate === collegeNameNorm);
+      }
+
+      if (matchesId || matchesCollege) {
         courses.push({
           id: doc.id,
           ...data
@@ -145,13 +156,39 @@ export function convertCoursesToProgramEntries(courses: CourseData[]): ProgramEn
 export function buildProgramsFromCoursesFirst(college: any, collegeCourses: CourseData[]): ProgramEntry[] {
   // If we have courses data, use it as primary source
   if (collegeCourses && collegeCourses.length > 0) {
-    return convertCoursesToProgramEntries(collegeCourses);
+    const normalizeName = (value?: string) =>
+      String(value || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+
+    const collegeId = String(college?.id || "").trim();
+    const collegeName = String(
+      college?.name || college?.collegeName || college?.instituteName || college?.universityName || ""
+    );
+    const collegeNameNorm = normalizeName(collegeName);
+
+    const filtered = collegeCourses.filter((course) => {
+      const courseCollegeId = String(course.collegeId || "").trim();
+      if (collegeId && courseCollegeId) {
+        return courseCollegeId === collegeId;
+      }
+
+      const courseCollegeNameNorm = normalizeName(course.collegeName);
+      if (collegeNameNorm && courseCollegeNameNorm) {
+        return courseCollegeNameNorm === collegeNameNorm;
+      }
+
+      return false;
+    });
+
+    if (filtered.length === 0) return [];
+    return convertCoursesToProgramEntries(filtered);
   }
-  
-  // Fallback to existing college-based program building
-  // Import and use the existing function
-  const { buildProgramsFromCollege } = require("./programUtils");
-  return buildProgramsFromCollege(college);
+
+  return [];
 }
 
 /**

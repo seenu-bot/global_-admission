@@ -39,6 +39,26 @@ function getCourseShortForm(name?: string): string {
   return n;
 }
 
+const getExploreCourseHref = (displayName: string, fallbackSlug: string) => {
+  const n = String(displayName || "").toLowerCase().trim();
+  const normalized = n.replace(/[.\s]/g, "");
+  if (normalized.includes("mbbs") || n.includes("bachelor of medicine")) return "/course/mbbs";
+  if (normalized.includes("mba") || n.includes("pgdm") || n.includes("master of business")) return "/course/mba";
+  if (normalized.includes("mtech") || n.includes("master of technology") || n.includes("master of engineering")) return "/course/mtech";
+  if (
+    normalized.includes("btech") ||
+    normalized.includes("be") ||
+    n.includes("b.tech") ||
+    n.includes("b.e") ||
+    n.includes("bachelor of technology") ||
+    n.includes("bachelor of engineering")
+  ) {
+    return "/course/engineering";
+  }
+  if (normalized.includes("bba") || n.includes("bachelor of business")) return "/course/bba";
+  return `/course/${fallbackSlug}`;
+};
+
 // ✅ Define the shape of each course item
 interface CourseItem {
   id: string;
@@ -246,9 +266,9 @@ export default function CoursesTabs() {
               courses.map((course: any) => {
                 const baseName = course.name || course.courseName || course.title || course.id;
                 const courseSlug = getCourseSlug(course) || course.id;
-                const coursePath = `/course/${courseSlug}`;
                 const label = getCourseShortForm(baseName);
                 const displayName = label || course.name || "";
+                const coursePath = getExploreCourseHref(displayName || baseName, courseSlug);
                 const nameLength = displayName.length;
                 const lengthClass = nameLength > 35 ? "very-long" : nameLength > 25 ? "long" : "";
                 

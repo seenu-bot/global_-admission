@@ -1195,12 +1195,6 @@ function BBAExplorerPageContent() {
                     >
                       Explore Colleges
                     </Link>
-                    <Link
-                      href="/courses"
-                      className="border border-red-700 text-red-700 px-5 py-2 rounded-lg hover:bg-red-700 hover:text-white transition"
-                    >
-                      Back to Courses
-                    </Link>
                   </div>
                 </div>
 
@@ -1254,9 +1248,6 @@ function BBAExplorerPageContent() {
           ) : (
             <div className="min-h-screen flex flex-col justify-center items-center text-center">
               <h1 className="text-2xl font-semibold text-gray-800">Course Not Found</h1>
-              <a href="/courses" className="text-red-700 hover:underline mt-3">
-                Go back to courses
-              </a>
             </div>
           )}
         </div>

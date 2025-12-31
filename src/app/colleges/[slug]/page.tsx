@@ -485,8 +485,27 @@ export default function CollegeDetailsPage({ params }: { params: Promise<{ slug:
   const totalCourses = college.totalCourses || college.noOfCourses || college.coursesCount || "";
   const primaryCourse = coursesOffered && coursesOffered.length > 0 ? coursesOffered[0] : "";
   
-  // Build program entries primarily from courses data
-  const programEntries = buildProgramsFromCoursesFirst(college, collegeCourses);
+  const courseDocProgramEntries = buildProgramsFromCoursesFirst(college, collegeCourses);
+  const collegeProgramEntries = (coursesOffered || [])
+    .filter(Boolean)
+    .map((course: any, idx: number) => {
+      const name = String(course).trim();
+      if (!name) return null;
+      const key = getCourseShortForm(name) || name;
+      const duration = key ? courseDurations[key] : undefined;
+      const feesValue = totalFees ? String(totalFees) : "—";
+      return {
+        id: `college-course-${idx}`,
+        name,
+        category: "Courses",
+        duration,
+        seats: "—",
+        totalFees: feesValue,
+      };
+    })
+    .filter(Boolean) as any[];
+
+  const programEntries = courseDocProgramEntries.length > 0 ? courseDocProgramEntries : collegeProgramEntries;
   const programGroups = groupProgramsByCategory(programEntries);
   const primaryProgram = programEntries[0];
   
@@ -659,7 +678,7 @@ export default function CollegeDetailsPage({ params }: { params: Promise<{ slug:
           <div className="flex gap-4 overflow-x-auto text-sm font-semibold text-gray-600">
             {[
               { id: "info", label: "Info" },
-              { id: "courses-fees", label: "Courses & Fees" },
+              ...(programEntries.length > 0 ? [{ id: "courses-fees", label: "Courses & Fees" }] : []),
               { id: "cutoff", label: "Cutoff" },
               { id: "admissions", label: "Admissions 2025" },
               { id: "placements", label: "Placements" },
@@ -733,7 +752,7 @@ export default function CollegeDetailsPage({ params }: { params: Promise<{ slug:
                           <h3 className="text-lg font-semibold text-gray-900">{categoryKey}</h3>
                         </div>
                         <div className="divide-y divide-gray-100">
-                          {visiblePrograms.map((program) => {
+                          {visiblePrograms.map((program, programIdx) => {
                             const isGenericLevel =
                               program.name === "Under Graduate (UG)" ||
                               program.name === "Post Graduate (PG)";
@@ -751,7 +770,7 @@ export default function CollegeDetailsPage({ params }: { params: Promise<{ slug:
 
                             return (
                               <div
-                                key={`${categoryKey}-${program.id}`}
+                                key={`${categoryKey}-${program.id}-${programIdx}`}
                                 className="flex flex-col gap-4 px-4 py-4 md:flex-row md:items-center md:justify-between animate-card-hover"
                               >
                                 <div>

@@ -127,7 +127,17 @@ export default function Header() {
     return hasMbaCategory && isPgLevel;
   };
 
-  const BBA_KEYWORDS = ['bba', 'bbm', 'bbs', 'bachelor of business administration'];
+  const hasBbaKeyword = (text: string): boolean => {
+    if (!text) return false;
+    if (text.includes('bachelor of business administration')) return true;
+    if (/\bbba\b/.test(text)) return true;
+    if (/\bbbbm\b/.test(text)) return true;
+    if (/\bbbs\b/.test(text)) return true;
+    if (/\bb\s*b\s*a\b/.test(text)) return true;
+    if (/\bb\s*b\s*m\b/.test(text)) return true;
+    if (/\bb\s*b\s*s\b/.test(text)) return true;
+    return false;
+  };
 
   // Detect MBA colleges (from "colleges" collection) based on coursesOffered and related fields
   const MBA_COLLEGE_KEYWORDS = ['mba', 'pgdm', 'pgp', 'master of business administration'];
@@ -191,7 +201,7 @@ export default function Header() {
       fallback?.tags,
       fallback?.description
     );
-    const hasBba = BBA_KEYWORDS.some((keyword) => text.includes(keyword));
+    const hasBba = hasBbaKeyword(text);
     if (!hasBba) return false;
     if (MBA_COLLEGE_KEYWORDS.some((keyword) => text.includes(keyword))) return false;
     return true;
@@ -209,7 +219,7 @@ export default function Header() {
       data.tags,
       data.description
     );
-    if (BBA_KEYWORDS.some((keyword) => text.includes(keyword))) {
+    if (hasBbaKeyword(text)) {
       const levelText = buildTextBlob(data.courseLevel, data.level, data.programLevel, data.degreeLevel);
       const ugIndicators = ['ug', 'undergraduate', 'bachelor', 'graduate'];
       const excludeKeywords = ['mba', 'pgdm', 'pg', 'postgraduate', 'master', 'pgp'];
@@ -1199,93 +1209,12 @@ export default function Header() {
               });
             }
           }
-          // Collect MBA states from courses data (doc-level)
-          if (isMbaCourse(d) || mentionsMba(d)) {
-            const state =
-              extractField(d, ['state', 'stateName', 'province']) ||
-              extractField(d?.location, ['state', 'stateName', 'province']);
-            const city =
-              extractField(d, ['city', 'cityName', 'district']) ||
-              extractField(d?.location, ['city', 'cityName', 'district']);
-            const country =
-              extractField(d, ['country', 'countryName']) ||
-              extractField(d?.location, ['country', 'countryName']) ||
-              'India';
-            if (normalize(country) === 'india') {
-              if (state) addMbaState(String(state));
-              if (city) addMbaCity(String(city));
-            } else if (country) {
-              addMbaCountry(String(country));
-            }
-
-            collectEntries(d).forEach((entry) => {
-              if (!mentionsMba(entry, d) && !isMbaCourse(entry) && !isMbaCourse(d)) return;
-              const entryState =
-                extractField(entry, ['state', 'stateName', 'province']) ||
-                extractField(entry?.location, ['state', 'stateName', 'province']) ||
-                extractField(d, ['state', 'stateName', 'province']) ||
-                extractField(d?.location, ['state', 'stateName', 'province']);
-              const entryCity =
-                extractField(entry, ['city', 'cityName', 'district']) ||
-                extractField(entry?.location, ['city', 'cityName', 'district']) ||
-                extractField(d, ['city', 'cityName', 'district']) ||
-                extractField(d?.location, ['city', 'cityName', 'district']);
-              const entryCountry =
-                extractField(entry, ['country', 'countryName']) ||
-                extractField(entry?.location, ['country', 'countryName']) ||
-                extractField(d, ['country', 'countryName']) ||
-                extractField(d?.location, ['country', 'countryName']) ||
-                'India';
-              if (normalize(entryCountry) === 'india') {
-                if (entryState) addMbaState(String(entryState));
-                if (entryCity) addMbaCity(String(entryCity));
-              } else if (entryCountry) {
-                addMbaCountry(String(entryCountry));
-              }
-            });
-          }
+          // NOTE: MBA dropdown City/State/Country should reflect actual MBA colleges.
+          // Do not collect MBA locations from course documents here.
 
           // Collect BBA states from courses data (doc-level)
-          if (isBbaCourse(d) || mentionsBba(d)) {
-            const state =
-              extractField(d, ['state', 'stateName', 'province']) ||
-              extractField(d?.location, ['state', 'stateName', 'province']);
-            const city =
-              extractField(d, ['city', 'cityName', 'district']) ||
-              extractField(d?.location, ['city', 'cityName', 'district']);
-            const country =
-              extractField(d, ['country', 'countryName']) ||
-              extractField(d?.location, ['country', 'countryName']) ||
-              'India';
-            if (normalize(country) === 'india') {
-              if (state) addBbaState(String(state));
-              if (city) addBbaCity(String(city));
-            }
-
-            collectEntries(d).forEach((entry) => {
-              if (!mentionsBba(entry, d) && !isBbaCourse(entry) && !isBbaCourse(d)) return;
-              const entryState =
-                extractField(entry, ['state', 'stateName', 'province']) ||
-                extractField(entry?.location, ['state', 'stateName', 'province']) ||
-                extractField(d, ['state', 'stateName', 'province']) ||
-                extractField(d?.location, ['state', 'stateName', 'province']);
-              const entryCity =
-                extractField(entry, ['city', 'cityName', 'district']) ||
-                extractField(entry?.location, ['city', 'cityName', 'district']) ||
-                extractField(d, ['city', 'cityName', 'district']) ||
-                extractField(d?.location, ['city', 'cityName', 'district']);
-              const entryCountry =
-                extractField(entry, ['country', 'countryName']) ||
-                extractField(entry?.location, ['country', 'countryName']) ||
-                extractField(d, ['country', 'countryName']) ||
-                extractField(d?.location, ['country', 'countryName']) ||
-                'India';
-              if (normalize(entryCountry) === 'india') {
-                if (entryState) addBbaState(String(entryState));
-                if (entryCity) addBbaCity(String(entryCity));
-              }
-            });
-          }
+          // NOTE: BBA dropdown City/State should reflect actual BBA colleges.
+          // Do not collect BBA states/cities from course documents here.
           if (isMtechCourse(d)) {
             // If it's a college document (has coursesOffered), extract state directly
             if (d.coursesOffered || d.courses || d.programs) {
@@ -1326,15 +1255,10 @@ export default function Header() {
             }
           }
         });
-        updateMbaStates();
-        updateMbaCities();
-        updateMbaCountries();
         updateMtechStates();
         updateMtechCities();
         updateBtechCities();
         updateBtechStates();
-        updateBbaStates();
-        updateBbaCities();
         setParamedicalCourses(Array.from(paramedicalCourseSet).sort((a, b) => a.localeCompare(b)));
         setParamedicalDiplomaCourses(Array.from(paramedicalDiplomaSet).sort((a, b) => a.localeCompare(b)));
       },
@@ -2142,10 +2066,7 @@ export default function Header() {
 
                           <div className="type_of_navigation_wrap">
                             <p>M.Tech Colleges by State</p>
-                            {(mtechStates
-                              .filter((s) => normalize(String(s)) !== 'maharashtra')
-                              .slice(0, 5)
-                            ).map((state) => (
+                            {(mtechStates.length > 0 ? mtechStates.slice(0, 5) : []).map((state) => (
                               <Link key={`mtech-state-${state}`} href={`/colleges?course=m-tech-m-e&state=${encodeURIComponent(state)}`}>
                                 {`M.Tech Colleges in ${state}`}
                               </Link>
@@ -2239,24 +2160,15 @@ export default function Header() {
 
                           <div className="type_of_navigation_wrap">
                             <p>MBA Colleges by State</p>
-                            {(() => {
-                              const excluded = new Set(["bihar", "karnataka", "maharashtra"]);
-                              const filtered = (mbaStates || []).filter(
-                                (s) => !excluded.has(String(s || "").trim().toLowerCase())
-                              );
-                              const visible = filtered.slice(0, 5);
-                              return visible.map((state) => (
-                                <Link
-                                  key={`mba-state-${state}`}
-                                  href={`/colleges?course=mba-pgdm&state=${encodeURIComponent(state)}`}
-                                >
-                                  {`MBA Colleges in ${state}`}
-                                </Link>
-                              ));
-                            })()}
-                            {(mbaStates || []).filter(
-                              (s) => !new Set(["bihar", "karnataka", "maharashtra"]).has(String(s || "").trim().toLowerCase())
-                            ).length > 5 && (
+                            {(mbaStates.length > 0 ? mbaStates.slice(0, 5) : []).map((state) => (
+                              <Link
+                                key={`mba-state-${state}`}
+                                href={`/colleges?course=mba-pgdm&state=${encodeURIComponent(state)}`}
+                              >
+                                {`MBA Colleges in ${state}`}
+                              </Link>
+                            ))}
+                            {mbaStates.length > 5 && (
                               <Link
                                 href={`/colleges?course=mba-pgdm`}
                                 style={{
@@ -2365,24 +2277,15 @@ export default function Header() {
 
                           <div className="type_of_navigation_wrap">
                             <p>BBA Colleges by State</p>
-                            {(() => {
-                              const excluded = new Set(["delhi"]);
-                              const filtered = (bbaStates || []).filter(
-                                (s) => !excluded.has(String(s || "").trim().toLowerCase())
-                              );
-                              const visible = filtered.slice(0, 5);
-                              return visible.map((state) => (
-                                <Link
-                                  key={`bba-state-${state}`}
-                                  href={`/colleges?course=bba-bbm-bbs&state=${encodeURIComponent(state)}`}
-                                >
-                                  {`BBA Colleges in ${state}`}
-                                </Link>
-                              ));
-                            })()}
-                            {(bbaStates || []).filter(
-                              (s) => !new Set(["delhi"]).has(String(s || "").trim().toLowerCase())
-                            ).length > 5 && (
+                            {(bbaStates.length > 0 ? bbaStates.slice(0, 5) : []).map((state) => (
+                              <Link
+                                key={`bba-state-${state}`}
+                                href={`/colleges?course=bba-bbm-bbs&state=${encodeURIComponent(state)}`}
+                              >
+                                {`BBA Colleges in ${state}`}
+                              </Link>
+                            ))}
+                            {bbaStates.length > 5 && (
                               <Link
                                 href={`/colleges?course=bba-bbm-bbs`}
                                 style={{
@@ -2432,13 +2335,13 @@ export default function Header() {
                           <div className="type_of_navigation_wrap">
                             <p>MBBS Colleges in Abroad</p>
                             {(mbbsCountries.length > 0 ? mbbsCountries.slice(0, 5) : []).map((country) => (
-                              <Link key={country} href={`/colleges?course=mbbs&country=${encodeURIComponent(country)}`}>
+                              <Link key={country} href={`/course/mbbs?country=${encodeURIComponent(country)}`}>
                                 {`MBBS Colleges in ${country}`}
                               </Link>
                             ))}
                             {mbbsCountries.length > 5 && (
                               <Link
-                                href={`/colleges?course=mbbs`}
+                                href={`/course/mbbs?scope=abroad`}
                                 style={{
                                   display: 'block',
                                   width: '100%',
@@ -2549,39 +2452,24 @@ export default function Header() {
                                     const isBtechCitySection =
                                       nav.heading === 'Engineering' && title.includes('b.tech') && title.includes('city');
                                     if (isMbaStateSection) {
-                                      const mbaLocations = [
-                                        { name: 'Karnataka', type: 'state', url: '/course/mba?scope=india&state=Karnataka' },
-                                        { name: 'Maharashtra', type: 'state', url: '/course/mba?scope=india&state=Maharashtra' },
-                                        { name: 'Tamil Nadu', type: 'state', url: '/course/mba?scope=india&state=Tamil%20Nadu' },
-                                      ];
                                       return (
                                         <div key={secIdx} className="type_of_navigation_wrap">
                                           <p>{section.title}</p>
-                                          {mbaLocations.slice(0, 5).map((location) => (
-                                            <Link
-                                              key={location.name}
-                                              href={location.url}
-                                            >
-                                              {`MBA Colleges in ${location.name}`}
+                                          {(mbaStates.length > 0 ? mbaStates.slice(0, 5) : []).map((state) => (
+                                            <Link key={`mba-state-${state}`} href={`/colleges?course=mba-pgdm&state=${encodeURIComponent(state)}`}>
+                                              {`MBA Colleges in ${state}`}
                                             </Link>
                                           ))}
                                         </div>
                                       );
                                     }
                                     if (isBbaStateSection) {
-                                      const bbaLocations = [
-                                        { name: 'Delhi', url: '/course/bba?state=Delhi' },
-                                        { name: 'Tamil Nadu', url: '/course/bba?state=Tamil%20Nadu' },
-                                      ];
                                       return (
                                         <div key={secIdx} className="type_of_navigation_wrap">
                                           <p>{section.title}</p>
-                                          {bbaLocations.slice(0, 5).map((location) => (
-                                            <Link
-                                              key={location.name}
-                                              href={location.url}
-                                            >
-                                              {`BBA Colleges in ${location.name}`}
+                                          {(bbaStates.length > 0 ? bbaStates.slice(0, 5) : []).map((state) => (
+                                            <Link key={`bba-state-${state}`} href={`/colleges?course=bba-bbm-bbs&state=${encodeURIComponent(state)}`}>
+                                              {`BBA Colleges in ${state}`}
                                             </Link>
                                           ))}
                                         </div>
@@ -2594,7 +2482,7 @@ export default function Header() {
                                           {(btechCities.length > 0 ? btechCities.slice(0, 5) : []).map((city) => (
                                             <Link
                                               key={city}
-                                              href={`/course/engineering?city=${encodeURIComponent(city)}`}
+                                              href={`/colleges?course=b-tech-b-e&city=${encodeURIComponent(city)}`}
                                             >
                                               {`B.Tech Colleges in ${city}`}
                                             </Link>
@@ -2603,21 +2491,12 @@ export default function Header() {
                                       );
                                     }
                                     if (isMtechStateSection) {
-                                      const mtechLocations = [
-                                        { name: 'Bihar', url: '/course/mtech?state=Bihar' },
-                                        { name: 'Madhya Pradesh', url: '/course/mtech?state=Madhya%20Pradesh' },
-                                        { name: 'Maharashtra', url: '/course/mtech?state=Maharashtra' },
-                                        { name: 'Tamil Nadu', url: '/course/mtech?state=Tamil%20Nadu' },
-                                      ];
                                       return (
                                         <div key={secIdx} className="type_of_navigation_wrap">
                                           <p>{section.title}</p>
-                                          {mtechLocations.slice(0, 5).map((location) => (
-                                            <Link
-                                              key={location.name}
-                                              href={location.url}
-                                            >
-                                              {`M.Tech Colleges in ${location.name}`}
+                                          {(mtechStates.length > 0 ? mtechStates.slice(0, 5) : []).map((state) => (
+                                            <Link key={`mtech-state-${state}`} href={`/colleges?course=m-tech-m-e&state=${encodeURIComponent(state)}`}>
+                                              {`M.Tech Colleges in ${state}`}
                                             </Link>
                                           ))}
                                         </div>
@@ -2646,20 +2525,12 @@ export default function Header() {
                                   nav.heading === 'Engineering' && title.includes('b.tech') && title.includes('city');
 
                                 if (isMbaStateSection) {
-                                  const mbaLocations = [
-                                    { name: 'Karnataka', type: 'state', url: '/course/mba?scope=india&state=Karnataka' },
-                                    { name: 'Maharashtra', type: 'state', url: '/course/mba?scope=india&state=Maharashtra' },
-                                    { name: 'Tamil Nadu', type: 'state', url: '/course/mba?scope=india&state=Tamil%20Nadu' },
-                                  ];
                                   return (
                                     <div key={secIdx} className="type_of_navigation_wrap">
                                       <p>{section.title}</p>
-                                      {mbaLocations.map((location) => (
-                                        <Link
-                                          key={location.name}
-                                          href={location.url}
-                                        >
-                                          {`MBA Colleges in ${location.name}`}
+                                      {(mbaStates.length > 0 ? mbaStates.slice(0, 5) : []).map((state) => (
+                                        <Link key={`mba-state-${state}`} href={`/colleges?course=mba-pgdm&state=${encodeURIComponent(state)}`}>
+                                          {`MBA Colleges in ${state}`}
                                         </Link>
                                       ))}
                                     </div>
@@ -2667,19 +2538,12 @@ export default function Header() {
                                 }
 
                                 if (isBbaStateSection) {
-                                  const bbaLocations = [
-                                    { name: 'Delhi', url: '/course/bba?state=Delhi' },
-                                    { name: 'Tamil Nadu', url: '/course/bba?state=Tamil%20Nadu' },
-                                  ];
                                   return (
                                     <div key={secIdx} className="type_of_navigation_wrap">
                                       <p>{section.title}</p>
-                                      {bbaLocations.map((location) => (
-                                        <Link
-                                          key={location.name}
-                                          href={location.url}
-                                        >
-                                          {`BBA Colleges in ${location.name}`}
+                                      {(bbaStates.length > 0 ? bbaStates.slice(0, 5) : []).map((state) => (
+                                        <Link key={`bba-state-${state}`} href={`/colleges?course=bba-bbm-bbs&state=${encodeURIComponent(state)}`}>
+                                          {`BBA Colleges in ${state}`}
                                         </Link>
                                       ))}
                                     </div>
@@ -2693,7 +2557,7 @@ export default function Header() {
                                       {(btechCities.length > 0 ? btechCities.slice(0, 6) : []).map((city) => (
                                         <Link
                                           key={city}
-                                          href={`/course/engineering?city=${encodeURIComponent(city)}`}
+                                          href={`/colleges?course=b-tech-b-e&city=${encodeURIComponent(city)}`}
                                         >
                                           {`B.Tech Colleges in ${city}`}
                                         </Link>
@@ -2703,21 +2567,12 @@ export default function Header() {
                                 }
 
                                 if (isMtechStateSection) {
-                                  const mtechLocations = [
-                                    { name: 'Bihar', url: '/course/mtech?state=Bihar' },
-                                    { name: 'Madhya Pradesh', url: '/course/mtech?state=Madhya%20Pradesh' },
-                                    { name: 'Maharashtra', url: '/course/mtech?state=Maharashtra' },
-                                    { name: 'Tamil Nadu', url: '/course/mtech?state=Tamil%20Nadu' },
-                                  ];
                                   return (
                                     <div key={secIdx} className="type_of_navigation_wrap">
                                       <p>{section.title}</p>
-                                      {mtechLocations.map((location) => (
-                                        <Link
-                                          key={location.name}
-                                          href={location.url}
-                                        >
-                                          {`M.Tech Colleges in ${location.name}`}
+                                      {(mtechStates.length > 0 ? mtechStates.slice(0, 5) : []).map((state) => (
+                                        <Link key={`mtech-state-${state}`} href={`/colleges?course=m-tech-m-e&state=${encodeURIComponent(state)}`}>
+                                          {`M.Tech Colleges in ${state}`}
                                         </Link>
                                       ))}
                                     </div>

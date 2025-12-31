@@ -45,12 +45,7 @@ export const headerData = {
         { label: "BBA", url: "bba-colleges-india.html" },
         { label: "B.COM", url: "commerce-colleges-india.html" },
       ],
-      trendingSearches: [
-        { label: "Top MBA Colleges in Delhi/NCR", url: "mba/colleges-delhi-ncr.html" },
-        { label: "Top MBA Colleges in Bangalore", url: "mba/colleges-bangalore.html" },
-        { label: "Top engineering Colleges in Delhi/NCR", url: "engineering/colleges-delhi-ncr.html" },
-        { label: "Top engineering Colleges in Bangalore", url: "engineering/colleges-bangalore.html" },
-      ],
+      trendingSearches: [],
     },
   },
 };
@@ -123,8 +118,7 @@ export const navigationData = [
       {
         title: "MBA Colleges in Abroad",
         links: [
-          { label: "MBA Colleges in Mexico", url: "/course/mba?country=mexico" },
-          { label: "MBA Colleges in Spain", url: "/course/mba?country=spain" },
+          // Countries will be populated dynamically from database
         ],
       },
       {

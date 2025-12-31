@@ -752,12 +752,6 @@ export default function CourseCollegePage({
           <p className="text-gray-600">
             We could not find the requested college. It might have been removed or renamed.
           </p>
-          <Link
-            href="/course"
-            className="inline-flex items-center px-4 py-2 rounded-full border border-red-700 text-red-700 hover:bg-red-50 transition"
-          >
-            Back to Courses
-          </Link>
         </div>
         <Footer />
       </main>
